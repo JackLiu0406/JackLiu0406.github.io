@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dingsheng (Jack) Liu</title>
+<meta name="description" content="Dingsheng (Jack) Liu works on robot learning: 3D-aware vision-language-action policies, world action models and self-improving agents. Robotics Engineering at the University of Toronto.">
+<link rel="canonical" href="https://jackliu0406.github.io/">
+<meta property="og:title" content="Dingsheng (Jack) Liu">
+<meta property="og:description" content="Robot learning research and engineering. Robotics Engineering at the University of Toronto.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jackliu0406.github.io/">
+<meta property="og:image" content="https://jackliu0406.github.io/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Dingsheng (Jack) Liu","alternateName":["Jack Liu","Dingsheng Liu"],"url":"https://jackliu0406.github.io/","alumniOf":{"@type":"CollegeOrUniversity","name":"University of Toronto"},"sameAs":["https://www.linkedin.com/in/jack-liu-engsci/","https://github.com/JackLiu0406","https://arxiv.org/abs/2609.35249"]}</script>
+</head>
+<body>
+<a class="skip" href="#research">Skip to content</a>
+
+<header class="hero" id="top">
+  <canvas id="arm" aria-label="A robot arm drawn as a point cloud. It reaches toward your cursor." role="img"></canvas>
+  <nav aria-label="Main">
+    <a href="#research">Research</a>
+    <a href="#experience">Experience</a>
+    <a href="#publications">Publications</a>
+    <a href="#projects">Projects</a>
+    <a href="#background">Education</a>
+    <a class="solid" href="assets/Dingsheng-Liu-resume.pdf">Resume</a>
+  </nav>
+  <div class="who">
+    <h1>Dingsheng (Jack) Liu</h1>
+    <p>I build robot learning systems: policies that understand 3D space, and agents that learn from their own failures. I study Robotics Engineering at the University of Toronto and do embodied AI research at Noah’s Ark Lab.</p>
+    <p class="links"><a href="mailto:jack.liu@robotics.utias.utoronto.ca">Email</a> <a href="https://www.linkedin.com/in/jack-liu-engsci/">LinkedIn</a> <a href="https://github.com/JackLiu0406">GitHub</a></p>
+  </div>
+</header>
+
+<section class="facts" aria-label="Highlights">
+  <p><b>1st of 57 teams</b> Stanford BEHAVIOR-1K Challenge 2026</p>
+  <p><b>First author</b> Spatial Grafting, under review at ICLR 2027</p>
+  <p><b>3.84 cGPA</b> Engineering Science, University of Toronto</p>
+</section>
+
+<main>
+<section class="band" id="research">
+  <h2>Research</h2>
+
+  <article class="work">
+    <div class="media">
+      <video muted loop playsinline preload="none" poster="assets/behavior.jpg" width="960" height="720" aria-label="Twelve household tasks seen from the robot’s head camera in simulation"><source src="assets/behavior.mp4" type="video/mp4"></video>
+      <p class="cap">Twelve of the 100 household tasks, seen from the robot’s head camera.</p>
+    </div>
+    <div class="text">
+      <h3>Winning the Stanford BEHAVIOR-1K Challenge</h3>
+      <p>Our team, The North Star, ranked first on 100 simulated household tasks with HiPhys-RSI, a self-improving agentic system. For each task it draws on motion planning, perception, code-as-policy and trained vision-language-action (VLA) policies.</p>
+      <p>As a core member, I built and trained the per-task VLA policies the agent deploys as tools, and verified their deployment. I presented the work at CoRL 2026.</p>
+      <p class="links"><a href="https://behavior1k-champion.com/">Tech report</a> <a href="https://huggingface.co/spaces/behavior-1k/2026-challenge-leaderboard">Official leaderboard</a></p>
+    </div>
+    <figure class="chart">
+      <figcaption>Q-score, the six verified entries</figcaption>
+      <div class="bars">
+        <span>The North Star</span><i style="--w:68.3%" class="lead"></i><b>0.683</b>
+        <span>IF1001</span><i style="--w:61.5%"></i><b>0.615</b>
+        <span>Cyber</span><i style="--w:59.6%"></i><b>0.596</b>
+        <span>Anyverse</span><i style="--w:49.8%"></i><b>0.498</b>
+        <span>Autolab</span><i style="--w:49.5%"></i><b>0.495</b>
+        <span>XYRobot</span><i style="--w:48.4%"></i><b>0.484</b>
+      </div>
+    </figure>
+  </article>
+
+  <article class="work wide">
+    <div class="media">
+      <img src="assets/spatial-grafting.png" width="1800" height="706" loading="lazy" alt="Spatial Grafting pipeline: a frozen geometry model turns camera images into 3D tokens, which cross-attention layers inject into a flow-matching action expert.">
+      <p class="cap">A frozen geometry model supplies 3D tokens; the graft feeds them to the robot policy’s action expert.</p>
+    </div>
+    <div class="text">
+      <h3>Spatial Grafting: 3D understanding for robot policies</h3>
+      <p>A plug-in module that adds 3D scene understanding to flow-matching action policies, from VLAs (π<sub>0.5</sub>, X-VLA) to world action models (LingBot-VA, Fast-WAM). I am first author.</p>
+      <p>One design improved all four models, evaluated across four simulation benchmarks and three real robots. It beat the 2025 BEHAVIOR-1K winner on five of six tasks and is core to our first-place 2026 system.</p>
+      <p class="links"><a href="https://arxiv.org/abs/2609.35249">Paper on arXiv</a></p>
+    </div>
+    <figure class="chart">
+      <figcaption>π<sub>0.5</sub> success rate on RoboTwin 2.0</figcaption>
+      <div class="bars">
+        <span>Clean scenes</span><i style="--w:82.7%"></i><b>82.7%</b>
+        <span>+ Spatial Grafting</span><i style="--w:94%" class="lead"></i><b>94.0%</b>
+        <span>Randomized scenes</span><i style="--w:76.8%"></i><b>76.8%</b>
+        <span>+ Spatial Grafting</span><i style="--w:92.4%" class="lead"></i><b>92.4%</b>
+      </div>
+    </figure>
+  </article>
+
+  <article class="work wide">
+    <div class="media">
+      <div class="trio">
+        <video muted loop playsinline preload="none" poster="assets/a2h-plug_charger.jpg" width="426" height="320" aria-label="UR5e plugging a charger into a power strip"><source src="assets/a2h-plug_charger.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="assets/a2h-sort_marbles.jpg" width="426" height="320" aria-label="UR5e sorting marbles into a rack"><source src="assets/a2h-sort_marbles.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="assets/a2h-hanging_mug.jpg" width="426" height="320" aria-label="UR5e hanging a mug on a stand"><source src="assets/a2h-hanging_mug.mp4" type="video/mp4"></video>
+      </div>
+      <p class="cap">A real UR5e plugging in a charger, sorting marbles and hanging a mug. Shown at 4× speed.</p>
+    </div>
+    <div class="text">
+      <h3>A²H: learning to anticipate physical failures</h3>
+      <p>The Agentic Adversarial Harness stress-tests robot programs in simulation, then recursively learns from that experience. The result is a reusable harness that significantly improves zero-shot performance on real robots.</p>
+      <p>As second author, I built the simulation benchmarks and deployed it on the UR5e. CoRL 2026, Late-Breaking Results.</p>
+      <p class="links"><a href="https://a2h-robot.github.io">Project page</a></p>
+    </div>
+    <figure class="chart">
+      <figcaption>First-attempt success on the real robot</figcaption>
+      <div class="bars">
+        <span>Previous harness (RSI)</span><i style="--w:15%"></i><b>15%</b>
+        <span>A²H</span><i style="--w:60%" class="lead"></i><b>60%</b>
+      </div>
+    </figure>
+  </article>
+
+  <article class="work short">
+    <div class="text">
+      <h3>RoboPRO: a harder test for bimanual manipulation</h3>
+    </div>
+    <p>An 80-task benchmark for two-armed robots that must work around obstacles and recover from perturbations. I designed tasks, and trained and evaluated the VLA baselines. Third author, under review at ICRA 2027.</p>
+  </article>
+</section>
+
+<section class="band tint" id="experience">
+  <h2>Experience</h2>
+  <div class="jobs">
+    <article>
+      <p class="when">May 2026 – present</p>
+      <div><h3>Noah’s Ark Lab</h3><p class="role">Embodied AI Research Co-op (PEY), Markham, ON</p></div>
+      <ul>
+        <li>All four research projects above come from this role: training VLA policies and world action models, building agentic systems on top of them, and testing both in simulation and on real robots.</li>
+      </ul>
+    </article>
+    <article>
+      <p class="when">Jan 2025 – Jan 2026</p>
+      <div><h3>STARS Laboratory</h3><p class="role">Research Assistant with Prof. Jonathan Kelly, University of Toronto Institute for Aerospace Studies</p></div>
+      <ul>
+        <li>Studied whether diffusion and other multi-modal imitation policies beat uni-modal ones at human-to-robot handovers when data is limited. They reached about 67–70% success, with fewer hand contacts.</li>
+        <li>Built a HandoverSim pipeline (PyBullet, Gym, PyTorch) that trains and benchmarks six policies on 3D point clouds, using about 1,200 demonstrations collected through VR teleoperation.</li>
+        <li>Deployed the diffusion policy on a Franka Panda arm at over 80% handover success.</li>
+      </ul>
+    </article>
+    <article>
+      <p class="when">Jan 2024 – Jan 2026</p>
+      <div><h3>AI Chatbot Engineering Team</h3><p class="role">Technical Lead, University of Toronto Machine Intelligence Student Team (UTMIST)</p></div>
+      <ul>
+        <li>Led more than eight developers building a chatbot for student FAQs and learning, owning the roadmap, tickets and code reviews.</li>
+        <li>Architected the retrieval pipeline: scrapers, cleaning, chunking, a Qdrant/Pinecone vector store, and a retriever–reranker.</li>
+        <li>Implemented PyTorch intent classifiers, LLM generation, long-term memory, and guardrails for personal data and rate limits.</li>
+      </ul>
+    </article>
+    <article>
+      <p class="when">Sep 2024 – May 2025</p>
+      <div><h3>Autonomous Rover Team</h3><p class="role">Computer Vision and ROS Software Engineer, University of Toronto Robotics Association</p></div>
+      <ul>
+        <li>Built ROS perception pipelines that fuse camera and IMU data for real-time detection, localization and mapping.</li>
+        <li>Developed OpenCV and deep-learning target tracking, and improved navigation by denoising the IMU.</li>
+        <li>Integrated and validated autonomy systems with a team of more than 20 for national rover competitions.</li>
+      </ul>
+    </article>
+    <article>
+      <p class="when">May – Sep 2024</p>
+      <div><h3>Prof. Philipp Seiler’s Research Group</h3><p class="role">Research Assistant, University of Toronto Institute for Aerospace Studies</p></div>
+      <ul>
+        <li>Co-designed aperiodic monotile lattices for aerospace structures with nTopology and in-house Python generators.</li>
+        <li>Prepared SLA print builds for test coupons and documented the limits of what could be printed.</li>
+        <li>Ran monotonic and cyclic tests on an MTS frame with digital image correlation, and scripted the analysis of stiffness, energy dissipation and fatigue.</li>
+      </ul>
+    </article>
+    <article>
+      <p class="when">Jan 2024 – May 2025</p>
+      <div><h3>Blue Sky Solar Racing</h3><p class="role">Mechanical Engineer, University of Toronto</p></div>
+      <ul>
+        <li>Designed suspension, braking and linkage parts in CATIA and ANSYS, cutting weight by 15–25% while keeping the safety factor above 1.2.</li>
+      </ul>
+    </article>
+    <article>
+      <p class="when">Self-employed</p>
+      <div><h3>Panda PC Workshop</h3><p class="role">Founder and owner, Toronto, ON</p></div>
+      <ul>
+        <li>Founded and run a custom PC-building business on my own, from consultation and parts sourcing to assembly and support.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="band" id="publications">
+  <h2>Publications</h2>
+  <ol class="pubs">
+    <li>
+      <h3><a href="https://arxiv.org/abs/2609.35249">Spatial Grafting: Grounding 3D Features for Flow-Matching Robot Policies</a></h3>
+      <p><strong>D. Liu</strong>, Y. Wu, M. Asadi, Z. Li, J. Huang, Y. Xiao, T. Cao, Y. Zhang</p>
+      <p class="venue">Under review at ICLR 2027</p>
+    </li>
+    <li>
+      <h3><a href="https://a2h-robot.github.io">Learning to Anticipate Physical Failures via Agentic Adversarial Harness</a></h3>
+      <p>Z. Li, <strong>D. Liu</strong>, A. Rasouli</p>
+      <p class="venue">CoRL 2026, Late-Breaking Results</p>
+    </li>
+    <li>
+      <h3>RoboPRO: A Perturbation-Resilient and Obstacle-Aware Benchmark for Robotic Manipulation</h3>
+      <p>Z. Li, C. Eret, <strong>D. Liu</strong>, X. Zhao, J. Choi, Y. Wu, T. Cao, Y. Zhang, A. Rasouli</p>
+      <p class="venue">Under review at ICRA 2027</p>
+    </li>
+  </ol>
+</section>
+
+<section class="band tint" id="projects">
+  <h2>Projects</h2>
+  <div class="projects">
+    <article class="big">
+      <img src="assets/wall-f.jpg" width="1000" height="895" loading="lazy" alt="Wall-F, a four-wheeled rover with yellow wheels, a two-deck black chassis and a small front gripper.">
+      <div>
+        <h3><a href="https://github.com/JackLiu0406/Wall-F">Wall-F</a></h3>
+        <p class="role">Open Challenge champion, UTRA Hackathon, Jan 2024</p>
+        <p>A rover built from scratch in 26 hours by a team of four, which took first place among more than 150 participants. I wrote the Python and OpenCV perception that detects objects, sorts them by size and locates them for the rover.</p>
+      </div>
+    </article>
+    <div class="rest">
+      <article>
+        <h3><a href="https://github.com/snowstormnight/APS360_Project">IMU Navigation for Quadrotors</a></h3>
+        <p class="role">Fundamentals of Deep Learning, May – Aug 2024</p>
+        <p>With a team of four, I developed LSTM and Transformer models that navigate a quadrotor from IMU data alone, with no GPS. The Transformer reached 0.0633 RMSE and beat dead reckoning.</p>
+      </article>
+      <article>
+        <h3><a href="https://devpost.com/software/ready-player-steve">Ready Player Steve</a></h3>
+        <p class="role">NewHacks, Nov 2024</p>
+        <p>Play Minecraft with your whole body. OpenPose and MediaPipe turn poses and gestures into game controls in real time, with calibration for each player.</p>
+      </article>
+      <article>
+        <h3><a href="https://github.com/Kriston-12/The-Arm-of-R2D2">Arm of R2D2</a></h3>
+        <p class="role">MakeUofT, Feb 2024</p>
+        <p>An assistive robotic arm built in 24 hours, with OpenCV and YOLOv5 vision, 3D-printed parts and Bluetooth control from a phone.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="background">
+  <h2>Education and skills</h2>
+  <div class="edu">
+    <div>
+      <h3>University of Toronto</h3>
+      <p class="role">Sep 2023 – Apr 2028</p>
+      <p><strong>B.A.Sc. in Engineering Science, Major in Robotics Engineering + Professional Experience Year (PEY)</strong></p>
+      <p>Minor in Artificial Intelligence Engineering. cGPA 3.84/4.00, Dean’s Honours List.</p>
+      <h3>Awards</h3>
+      <p>Natural Sciences and Engineering Research Council of Canada (NSERC) Research Award, $7,500</p>
+      <p>University of Toronto Scholar, $7,500, a merit-based admission award</p>
+    </div>
+    <dl>
+      <dt>Programming</dt><dd>Python, C, C++, Java, MATLAB, R, Verilog, RISC-V Assembly</dd>
+      <dt>Machine learning</dt><dd>PyTorch, JAX, Hugging Face, OpenCV, YOLO; VLAs (π<sub>0</sub>, π<sub>0.5</sub>, X-VLA), world action models (LingBot-VA, Fast-WAM), diffusion and flow-matching policies, imitation learning, LLMs and RAG</dd>
+      <dt>Robotics</dt><dd>ROS 2, BEHAVIOR-1K (OmniGibson), RoboTwin (SAPIEN), PyBullet, HandoverSim, sim-to-real transfer, sensor fusion, VR teleoperation, Arduino</dd>
+      <dt>Infrastructure</dt><dd>Linux, Slurm, Docker, CUDA, Git, multi-GPU training, GPU cluster administration</dd>
+      <dt>Mechanical</dt><dd>CATIA, Fusion 360, nTopology, ANSYS, SLA 3D printing, mechanical testing</dd>
+      <dt>Languages</dt><dd>Mandarin Chinese (native), French (B2)</dd>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <h2>Get in touch</h2>
+  <p><a class="mail" href="mailto:jack.liu@robotics.utias.utoronto.ca">jack.liu@robotics.<wbr>utias.utoronto.ca</a></p>
+  <p class="links"><a href="https://www.linkedin.com/in/jack-liu-engsci/">LinkedIn</a> <a href="https://github.com/JackLiu0406">GitHub</a> <a href="assets/Dingsheng-Liu-resume.pdf">Resume (PDF)</a> <a href="#top">Back to top</a></p>
+</footer>
+<script src="arm.js"></script>
+</body>
+</html>
