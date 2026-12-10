@@ -53,7 +53,7 @@ h1{font-size:clamp(44px,6.6vw,92px);line-height:.98;letter-spacing:-.03em;font-s
 .media img,.media video{width:100%;background:#fff}
 .media img{padding:12px}
 .cap{font-size:14px;line-height:1.4;color:var(--soft);margin:10px 0 0}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .chart{margin:8px 0 0}
 figcaption{font-weight:700;font-size:15px;margin-bottom:10px}
 .bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:7px 14px;align-items:center;font-size:15px;line-height:1.25}
@@ -112,5 +112,6 @@ dt{padding-bottom:0}
 dd{border:0;padding-top:2px}
 .bars{font-size:14px;gap:7px 10px}
 .media img{padding:6px}
+.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
