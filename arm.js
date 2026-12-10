@@ -19,7 +19,21 @@
 {
   const cv = document.getElementById('arm'), g = cv.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const INK = '#16140d', FIELD = '#ffd01f', STEP = .034;
+  const STEP = .034;
+  // Colours and placement come from the stylesheet (--arm-*), so a theme can restyle the robot.
+  let C = {};
+  const paint = () => {
+    const s = getComputedStyle(cv), v = (n, d) => s.getPropertyValue('--arm-' + n).trim() || d;
+    const field = v('field', '#fff'), ink = v('ink', '#111'), pad = v('pad', field);
+    const stops = v('depth', '').split(',').filter(Boolean).map(h => [1, 3, 5].map(i => parseInt(h.trim().slice(i, i + 2), 16)));
+    C = { field, hot: v('hot', '#fff'), floor: v('floor', ink), lit: +v('lit', 0), x: +v('x', .74), y: +v('y', 0), size: +v('size', 1),
+      arm: [pad, ink], joint: [v('joint-pad', pad), v('joint', ink)], tool: [v('tool-pad', pad), v('tool', ink)], object: [v('object-pad', field), v('object', ink)],
+      ramp: stops.length ? Array.from({ length: 40 }, (_, i) => {
+        const f = i / 39 * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(f)), m = f - k;
+        return `rgb(${[0, 1, 2].map(j => Math.round(stops[k][j] + (stops[k + 1][j] - stops[k][j]) * m))})`;
+      }) : null };
+  };
+  paint();
   const L1 = 1.06, L2 = .94, SH = .62, TOOL = .46;
 
   // Surface points: [x, y, z, nx, ny, nz], with y along the part.
@@ -131,8 +145,8 @@
     const d = Math.min(devicePixelRatio || 1, 2);
     W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
     const wide = W > 1000;
-    U = wide ? Math.min(H * .33, W * .175) : Math.min(H * .36, W * .24);
-    cx = wide ? W * .74 : W * .5; cy = H - (wide ? U * .62 : U * .5 + 30);
+    U = wide ? (Math.min(H * .33, W * .175)) * C.size : Math.min(H * .36, W * .24 * C.size);
+    cx = wide ? W * C.x : W * .5; cy = H - (wide ? C.y ? H * C.y : U * .62 : U * .5 + 30);
   };
   const view = p => {
     const c = Math.cos(psi), s = Math.sin(psi), x = p[0] * c - p[2] * s, z0 = p[0] * s + p[2] * c;
@@ -140,17 +154,17 @@
   };
   const screen = p => { const q = view(p), k = FAR / (FAR - q[2]); return [cx + q[0] * U * k, cy - q[1] * U * k]; };
   const LIGHT = [-.45, .8, .4];
-  const prep = (pts, O, v, n, mid = .2, fill = FIELD) => {   // part's y axis -> v, z axis -> n
+  const prep = (pts, O, v, n, mid = .2, skin = C.arm, hi = false) => {   // part's y axis -> v, z axis -> n
     const w = cross(v, n), out = [];
     for (const p of pts) {
       const nr = [0, 1, 2].map(i => p[3] * w[i] + p[4] * v[i] + p[5] * n[i]), vn = view(nr);
       if (vn[2] < -.06) continue;
       const wp = [0, 1, 2].map(i => O[i] + p[0] * w[i] + p[1] * v[i] + p[2] * n[i]), q = view(wp), k = FAR / (FAR - q[2]);
       const lit = Math.max(0, vn[0] * LIGHT[0] + vn[1] * LIGHT[1] + vn[2] * LIGHT[2]);
-      out.push([cx + q[0] * U * k, cy - q[1] * U * k, (.0052 + .0125 * (1 - lit)) * k]);
+      out.push([cx + q[0] * U * k, cy - q[1] * U * k, (.0052 + .0125 * (C.lit ? lit : 1 - lit)) * k, C.ramp && C.ramp[clamp(Math.round((q[2] + 1.15) / 2.4 * 39), 0, 39)]]);
     }
     const m = view(add(O, v, mid));
-    return { z: m[2], out, fill };
+    return { z: m[2], out, fill: hi ? C.hot : skin[0], ink: skin[1] };
   };
   const solve = () => {                          // gripper pose -> every joint
     const u = dir(th), n = [-u[2], 0, u[0]], wy = hy + TOOL - SH, f = Math.atan2(wy, rad);
@@ -168,22 +182,22 @@
   };
   const draw = () => {
     g.clearRect(0, 0, W, H);
-    g.fillStyle = INK; g.globalAlpha = .5;
+    g.fillStyle = C.floor; g.globalAlpha = .8;
     for (const p of floor) { const q = screen(p); g.fillRect(q[0], q[1], 1.6, 1.6); }
     g.globalAlpha = 1;
 
     const a = solve(), up = [0, 1, 0], down = [0, -1, 0], Z = [0, 0, 1], n = dir(phi), w = cross(down, n);
-    if (mark) dots(mark.x, mark.y, mark.z, .2);
+    g.fillStyle = C.arm[1]; if (mark) dots(mark.x, mark.y, mark.z, .2);
     const parts = [
-      ...things.map(o => prep(o.pts, add([o.x, o.body.position.y, o.z], o.ax[1], -o.h / 2), o.ax[1], o.ax[2], o.h / 2, o === hot || o === held ? '#fff' : FIELD)),
-      prep(M.base, [0, 0, 0], up, Z), prep(M.j1, add(a.S, a.n, -.21), a.n, a.u), prep(M.l1, a.S, a.v1, a.n, .5),
-      prep(M.j2, add(a.E, a.n, -.17), a.n, a.v1), prep(M.l2, a.E, a.v2, a.n, .5), prep(M.j3, add(a.Wr, a.n, -.14), a.n, a.v2),
-      prep(M.tool, a.Wr, down, n), prep(M.finger, add(a.Wr, w, -gap), down, n, .35), prep(M.finger, add(a.Wr, w, gap), down, n, .35)
+      ...things.map(o => prep(o.pts, add([o.x, o.body.position.y, o.z], o.ax[1], -o.h / 2), o.ax[1], o.ax[2], o.h / 2, C.object, o === hot || o === held)),
+      prep(M.base, [0, 0, 0], up, Z, .2, C.joint), prep(M.j1, add(a.S, a.n, -.21), a.n, a.u, .2, C.joint), prep(M.l1, a.S, a.v1, a.n, .5),
+      prep(M.j2, add(a.E, a.n, -.17), a.n, a.v1, .2, C.joint), prep(M.l2, a.E, a.v2, a.n, .5), prep(M.j3, add(a.Wr, a.n, -.14), a.n, a.v2, .2, C.joint),
+      prep(M.tool, a.Wr, down, n, .2, C.tool), prep(M.finger, add(a.Wr, w, -gap), down, n, .35, C.tool), prep(M.finger, add(a.Wr, w, gap), down, n, .35, C.tool)
     ].sort((a, b) => a.z - b.z);
     for (const part of parts) {
       const pad = STEP * U * 1.5;
       g.fillStyle = part.fill; for (const p of part.out) g.fillRect(p[0] - pad / 2, p[1] - pad / 2, pad, pad);
-      g.fillStyle = INK; for (const p of part.out) { const s = Math.max(1, p[2] * U * 1.5); g.fillRect(p[0] - s / 2, p[1] - s / 2, s, s); }
+      g.fillStyle = part.ink; for (const p of part.out) { if (p[3]) g.fillStyle = p[3]; const s = Math.max(1, p[2] * U * 1.5); g.fillRect(p[0] - s / 2, p[1] - s / 2, s, s); }
     }
   };
 
@@ -433,6 +447,7 @@
     if (pointer && ms > 0 && ms < 200) quick += (Math.min(12, Math.hypot(p[0] - pointer[0], p[1] - pointer[1]) / U / ms * 1000) - quick) * Math.min(1, ms / 60);
     track.ms = ev.timeStamp; pointer = p; lastInput = t;
   };
+  document.addEventListener('lookchange', () => { paint(); size(); draw(); });
   const ro = new ResizeObserver(() => {
     size(); if (still) { aim(0); th = phi = Math.atan2(goal[2], goal[0]); rad = Math.hypot(goal[0], goal[2]); hy = goal[1]; } draw();
   }); ro.observe(cv);

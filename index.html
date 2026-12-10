@@ -12,26 +12,34 @@
 <meta property="og:url" content="https://jackliu0406.github.io/">
 <meta property="og:image" content="https://jackliu0406.github.io/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Inter+Tight:wght@500..700&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Dingsheng (Jack) Liu","alternateName":["Jack Liu","Dingsheng Liu"],"url":"https://jackliu0406.github.io/","alumniOf":{"@type":"CollegeOrUniversity","name":"University of Toronto"},"sameAs":["https://www.linkedin.com/in/jack-liu-engsci/","https://github.com/JackLiu0406","https://scholar.google.ca/citations?user=DTB4qXYAAAAJ","https://arxiv.org/abs/2609.35249"]}</script>
 </head>
 <body>
-<a class="skip" href="#research">Skip to content</a>
+<a class="skip" href="#publications">Skip to content</a>
 
 <header class="hero" id="top">
   <canvas id="arm" aria-label="A robot arm drawn as a point cloud. It reaches toward your cursor, picks up the objects you drag, and knocks over the ones it hits." role="img"></canvas>
   <p class="hint" id="hint" hidden>Drag an object to move it, or knock it over.</p>
   <nav aria-label="Main">
+    <a href="#publications">Publications</a>
     <a href="#research">Research</a>
     <a href="#experience">Experience</a>
-    <a href="#publications">Publications</a>
     <a href="#projects">Projects</a>
     <a href="#background">Education</a>
-    <a class="solid" href="assets/Dingsheng-Liu-resume.pdf">Resume</a>
+    <a href="#bonfire">Token bonfire</a>
+    <a class="cv" href="assets/Dingsheng-Liu-CV.pdf">CV (PDF)</a>
+    <button id="theme" type="button" aria-label="Switch to dark mode">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg>
+    </button>
   </nav>
   <div class="who">
     <h1>Dingsheng (Jack) Liu</h1>
@@ -40,13 +48,28 @@
   </div>
 </header>
 
-<section class="facts" aria-label="Highlights">
-  <p><b>1st of 57 teams</b> Stanford BEHAVIOR-1K Challenge 2026</p>
-  <p><b>First author</b> Spatial Grafting, under review at ICLR 2027</p>
-  <p><b>3.84 cGPA</b> Engineering Science, University of Toronto</p>
+<main>
+<section class="band" id="publications">
+  <h2>Publications</h2>
+  <ol class="pubs">
+    <li>
+      <h3><a href="#spatial-grafting">Spatial Grafting: Grounding 3D Features for Flow-Matching Robot Policies</a></h3>
+      <p><strong>D. Liu</strong>, Y. Wu, M. Asadi, Z. Li, J. Huang, Y. Xiao, T. Cao, Y. Zhang</p>
+      <p class="venue">Under review at ICLR 2027</p>
+    </li>
+    <li>
+      <h3><a href="#a2h">Learning to Anticipate Physical Failures via Agentic Adversarial Harness</a></h3>
+      <p>Z. Li, <strong>D. Liu</strong>, A. Rasouli</p>
+      <p class="venue">CoRL 2026, Late-Breaking Results</p>
+    </li>
+    <li>
+      <h3><a href="#robopro">RoboPRO: A Perturbation-Resilient and Obstacle-Aware Benchmark for Robotic Manipulation</a></h3>
+      <p>Z. Li, C. Eret, <strong>D. Liu</strong>, X. Zhao, J. Choi, Y. Wu, T. Cao, Y. Zhang, A. Rasouli</p>
+      <p class="venue">Under review at ICRA 2027</p>
+    </li>
+  </ol>
 </section>
 
-<main>
 <section class="band" id="research">
   <h2>Research</h2>
 
@@ -57,7 +80,7 @@
     </div>
     <div class="text">
       <h3>Winning the Stanford BEHAVIOR-1K Challenge</h3>
-      <p>Our team, The North Star, ranked first on 100 simulated household tasks with HiPhys-RSI, a self-improving agentic system. For each task it draws on motion planning, perception, code-as-policy and trained vision-language-action (VLA) policies.</p>
+      <p>Our team, The North Star, ranked first of 57 teams on 100 simulated household tasks with HiPhys-RSI, a self-improving agentic system. For each task it draws on motion planning, perception, code-as-policy and trained vision-language-action (VLA) policies.</p>
       <p>As a core member, I built and trained the per-task VLA policies the agent deploys as tools, and verified their deployment. I presented the work at CoRL 2026.</p>
       <p class="links"><a href="https://behavior1k-champion.com/">Tech report</a> <a href="https://huggingface.co/spaces/behavior-1k/2026-challenge-leaderboard">Official leaderboard</a></p>
     </div>
@@ -74,9 +97,9 @@
     </figure>
   </article>
 
-  <article class="work wide">
+  <article id="spatial-grafting" class="work wide">
     <div class="media">
-      <img src="assets/spatial-grafting.png" width="1800" height="706" loading="lazy" alt="Spatial Grafting pipeline: a frozen geometry model turns camera images into 3D tokens, which cross-attention layers inject into a flow-matching action expert.">
+      <a href="assets/spatial-grafting.png" aria-label="Open the figure full size"><img src="assets/spatial-grafting.png" width="1800" height="706" loading="lazy" alt="Spatial Grafting pipeline: a frozen geometry model turns camera images into 3D tokens, which cross-attention layers inject into a flow-matching action expert."></a>
       <p class="cap">A frozen geometry model supplies 3D tokens; the graft feeds them to the robot policy’s action expert.</p>
     </div>
     <div class="text">
@@ -96,7 +119,7 @@
     </figure>
   </article>
 
-  <article class="work wide">
+  <article id="a2h" class="work wide">
     <div class="media">
       <div class="four">
         <video muted loop playsinline preload="none" poster="assets/a2h-marbles.jpg" width="640" height="480" aria-label="UR5e sorting every marble into its tube or the beaker"><source src="assets/a2h-marbles.mp4" type="video/mp4"></video>
@@ -110,7 +133,7 @@
       <h3>A²H: learning to anticipate physical failures</h3>
       <p>The Agentic Adversarial Harness stress-tests robot programs in simulation, then recursively learns from that experience. The result is a reusable harness that significantly improves zero-shot performance on real robots.</p>
       <p>As second author, I built the simulation benchmarks and deployed it on the UR5e. CoRL 2026, Late-Breaking Results.</p>
-      <p class="links"><a href="https://a2h-robot.github.io">Project page</a></p>
+      <p class="links"><a href="https://a2h-robot.github.io/assets/paper.pdf">Paper</a> <a href="https://a2h-robot.github.io">Project page</a></p>
     </div>
     <figure class="chart">
       <figcaption>First-attempt success on the real robot</figcaption>
@@ -121,7 +144,7 @@
     </figure>
   </article>
 
-  <article class="work wide">
+  <article id="robopro" class="work wide">
     <div class="media">
       <video muted loop playsinline preload="none" poster="assets/robopro.jpg" width="1280" height="720" aria-label="A two-armed robot working in four cluttered simulated rooms, with its collisions marked in red"><source src="assets/robopro.mp4" type="video/mp4"></video>
       <p class="cap">π<sub>0.5</sub> in RoboPRO’s four cluttered scenes. Red marks an unsafe contact during an otherwise successful run.</p>
@@ -144,7 +167,7 @@
   </article>
 </section>
 
-<section class="band tint" id="experience">
+<section class="band" id="experience">
   <h2>Experience</h2>
   <div class="jobs">
     <article>
@@ -207,28 +230,7 @@
   </div>
 </section>
 
-<section class="band" id="publications">
-  <h2>Publications</h2>
-  <ol class="pubs">
-    <li>
-      <h3><a href="https://arxiv.org/abs/2609.35249">Spatial Grafting: Grounding 3D Features for Flow-Matching Robot Policies</a></h3>
-      <p><strong>D. Liu</strong>, Y. Wu, M. Asadi, Z. Li, J. Huang, Y. Xiao, T. Cao, Y. Zhang</p>
-      <p class="venue">Under review at ICLR 2027</p>
-    </li>
-    <li>
-      <h3><a href="https://a2h-robot.github.io">Learning to Anticipate Physical Failures via Agentic Adversarial Harness</a></h3>
-      <p>Z. Li, <strong>D. Liu</strong>, A. Rasouli</p>
-      <p class="venue">CoRL 2026, Late-Breaking Results</p>
-    </li>
-    <li>
-      <h3><a href="https://arxiv.org/abs/2611.26971">RoboPRO: A Perturbation-Resilient and Obstacle-Aware Benchmark for Robotic Manipulation</a></h3>
-      <p>Z. Li, C. Eret, <strong>D. Liu</strong>, X. Zhao, J. Choi, Y. Wu, T. Cao, Y. Zhang, A. Rasouli</p>
-      <p class="venue">Under review at ICRA 2027</p>
-    </li>
-  </ol>
-</section>
-
-<section class="band tint" id="projects">
+<section class="band" id="projects">
   <h2>Projects</h2>
   <div class="projects">
     <article class="big">
@@ -281,15 +283,33 @@
     </dl>
   </div>
 </section>
+
+<section class="band" id="bonfire">
+  <h2>Token bonfire</h2>
+  <div class="burn">
+    <p class="total" id="total">89 billion tokens burned</p>
+    <p>Some students burn the midnight oil. I burn tokens. This is enough to read all of English Wikipedia about <span id="wiki">13</span> times, except <span id="reread">98%</span> of it was AI re-reading its own notes.</p>
+    <div class="heat" id="heat" role="img"></div>
+    <p class="key">Cold <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i> On fire</p>
+    <p id="day">Pick a day to see the damage.</p>
+    <dl>
+      <dt>Biggest blaze</dt><dd id="blaze"></dd>
+      <dt>Longest streak</dt><dd id="streak"></dd>
+      <dt>Actually written by AI</dt><dd id="wrote"></dd>
+    </dl>
+    <p class="cap">Claude Code and Codex on my laptop, counted from its logs. Some older logs have already gone up in smoke. Updated <span id="updated">December 10, 2026</span>.</p>
+  </div>
+</section>
 </main>
 
 <footer id="contact">
   <h2>Get in touch</h2>
   <p><a class="mail" href="mailto:jack.liu@robotics.utias.utoronto.ca">jack.liu@robotics.<wbr>utias.utoronto.ca</a></p>
-  <p class="links"><a href="https://www.linkedin.com/in/jack-liu-engsci/">LinkedIn</a> <a href="https://github.com/JackLiu0406">GitHub</a> <a href="https://scholar.google.ca/citations?user=DTB4qXYAAAAJ&amp;hl=en">Google Scholar</a> <a href="assets/Dingsheng-Liu-resume.pdf">Resume (PDF)</a> <a href="#top">Back to top</a></p>
+  <p class="links"><a href="https://www.linkedin.com/in/jack-liu-engsci/">LinkedIn</a> <a href="https://github.com/JackLiu0406">GitHub</a> <a href="https://scholar.google.ca/citations?user=DTB4qXYAAAAJ&amp;hl=en">Google Scholar</a> <a href="assets/Dingsheng-Liu-CV.pdf">CV (PDF)</a> <a href="#top">Back to top</a></p>
 </footer>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });</script>
 <script src="cannon.js"></script>
 <script src="arm.js"></script>
+<script src="page.js"></script>
 </body>
 </html>

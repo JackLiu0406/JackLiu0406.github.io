@@ -16,5 +16,7 @@ Plain static site served by GitHub Pages, with no build step.
 - `style.css`: the look
 - `arm.js`: the point-cloud robot arm and video playback
 - `cannon.js`: the physics engine ([cannon-es](https://github.com/pmndrs/cannon-es), MIT)
+- `page.js`: the light/dark button and the Token bonfire chart
+- `usage.py`, `usage.json`: daily AI token counts for the chart (counts only)
 - `sw.js`: makes returning visitors always get the latest version
-- `assets/`: videos, images, resume PDF
+- `assets/`: videos, images, CV PDF
