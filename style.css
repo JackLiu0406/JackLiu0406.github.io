@@ -69,6 +69,15 @@ nav .cv:hover{text-decoration:none;opacity:.85}
 .media img{padding:14px;border:1px solid var(--rule)}
 .cap{font-size:14px;line-height:1.45;color:var(--soft);margin:10px 0 0}
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.more{grid-column:1/-1}
+.more summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:8px 16px 8px 18px;border:1px solid var(--rule);border-radius:99px;font-weight:600;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary:hover{border-color:var(--ink)}
+.more svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.more[open] svg{transform:rotate(180deg)}
+.story{display:grid;grid-template-columns:130px minmax(0,44em);gap:18px 24px;margin-top:22px;padding-top:24px;border-top:1px solid var(--rule)}
+.story h4{margin:0;font:600 16.5px/1.6 var(--title)}
+.story p{margin:0}
 .chart{margin:6px 0 0}
 figcaption{font-weight:600;font-size:15px;margin-bottom:12px}
 .bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:9px 14px;align-items:center;font-size:15px;line-height:1.25}
@@ -178,6 +187,8 @@ h1{font-size:clamp(34px,10vw,56px);margin-bottom:16px}
 .media img{padding:6px}
 .jobs article{grid-template-columns:minmax(0,1fr);padding-block:22px}
 .jobs ul{grid-column:1}
+.story{grid-template-columns:minmax(0,1fr);gap:4px}
+.story>*+h4{margin-top:14px}
 .bars{font-size:14px;gap:8px 10px}
 dl{grid-template-columns:minmax(0,1fr)}
 dt{padding-bottom:0}
@@ -187,4 +198,4 @@ dd{border:0;padding-top:2px}
 .burn dd{text-align:right;padding-left:12px}
 }
 @media(max-height:500px) and (max-width:1000px){.hero{grid-template-rows:auto auto 260px}.hero canvas{height:280px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.more svg{transition:none}}
