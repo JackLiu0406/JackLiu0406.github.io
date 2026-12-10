@@ -76,6 +76,13 @@ def main(dest):
                 r = days.setdefault(dd, [0] * 6)
                 for j in range(3):
                     r[i * 3 + j] += n[j]
+    # Logs get deleted over time. A day that was counted before never goes down.
+    if os.path.exists(dest):
+        for k, *old in json.load(open(dest))['days']:
+            r = days.setdefault(k, [0] * 6)
+            for i in (0, 3):
+                if old[i] > r[i]:
+                    r[i:i + 3] = old[i:i + 3]
     data = {'updated': datetime.datetime.now(TZ).date().isoformat(),
             'columns': ['day', 'claude', 'claude_written', 'claude_reread', 'codex', 'codex_written', 'codex_reread'],
             'days': [[k, *v] for k, v in sorted(days.items())]}
