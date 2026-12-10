@@ -35,7 +35,6 @@
     for (const r of days) { run = prev && Math.round((date(r[0]) - prev) / 864e5) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = date(r[0]); }
     $('streak').textContent = `${best} days`;
     $('wrote').textContent = `${big(wrote)} tokens`;
-    $('updated').textContent = nice(updated, { month: 'long', day: 'numeric', year: 'numeric' });
 
     // Weeks run left to right, Sunday at the top: from August 2026, up to a year back.
     const end = date(updated), d = new Date(Math.max(date('2026-08-02'), new Date(end.getFullYear(), end.getMonth(), end.getDate() - 364, 12)));
