@@ -14,7 +14,8 @@
 
 // A robot arm drawn as a point cloud. Inverse kinematics keeps the gripper on the cursor.
 // Drag an object and the arm picks it up, carries it and sets it down, on the floor or on another
-// object. Clicking works too: click the object, then the spot. Left alone, the arm tidies up by itself.
+// object. Clicking works too: click the object, then the spot. Objects are rigid bodies: swipe the
+// gripper through them and they fall over. Left alone, the arm stacks, knocks over and tidies by itself.
 {
   const cv = document.getElementById('arm'), g = cv.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,21 +59,73 @@
     tool: [...cyl(.075, .16), ...box(.47, .1, .13, 0, .2)], finger: box(.045, .22, .09, 0, .35),
     cubeA: box(.26, .26, .26, 0, .13), cubeB: box(.2, .2, .2, 0, .1), can: cyl(.1, .3)
   };
-  const things = [                              // x, y, z = centre of the underside; w = half width
-    { pts: M.cubeA, w: .13, h: .26, x: -.75, y: 0, z: .95, yaw: 0 },
-    { pts: M.cubeB, w: .1, h: .2, x: .95, y: 0, z: -.75, yaw: 0 },
-    { pts: M.can, w: .1, h: .3, x: .35, y: 0, z: 1.15, yaw: 0, round: true }
-  ];
   const floor = [];
   for (let x = -1.5; x <= 1.501; x += .12) for (let z = -1.5; z <= 1.501; z += .12) if (x * x + z * z < 2.2) floor.push([x, 0, z]);
 
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
-  let W = 0, H = 0, U = 1, cx = 0, cy = 0, psi = .5, t = 0, on = true, last = 0, pointer = null, lastInput = -9;
-  const PITCH = .24, FAR = 7;
-  // The gripper in polar form (angle, radius, height), so it swings around the base, not through it.
-  let th = .46, rad = 1.34, hy = .7, phi = .46, gap = .17, goal = [1.2, .7, .6];
   const dir = a => [Math.cos(a), 0, Math.sin(a)], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), PI2 = Math.PI / 2;
+  const OPEN = .2, REST = .17, FIST = .06;       // half the gap between the fingers
+  let W = 0, H = 0, U = 1, cx = 0, cy = 0, psi = .5, t = 0, on = true, last = 0, pointer = null, lastInput = -9, quick = 0;
+  const PITCH = .24, FAR = 7, CP = Math.cos(PITCH), SP = Math.sin(PITCH);
+  // The gripper in polar form (angle, radius, height), so it swings around the base, not through it.
+  let th = .46, rad = 1.34, hy = .7, phi = .46, gap = REST, goal = [1.2, .7, .6];
+
+  // ---- Physics (cannon-es). The gripper, forearm and carried object push whatever they touch. ----
+  const { World, Body, Box, Cylinder, Plane, Vec3, Quaternion } = CANNON;
+  const FIXED = 1, OBJ = 2, GRIP = 4, TAKEN = 8;  // a TAKEN object is being gripped: the gripper no longer pushes it
+  const world = new World({ gravity: new Vec3(0, -11, 0) });
+  world.allowSleep = true; world.solver.iterations = 25;
+  world.defaultContactMaterial.friction = .8; world.defaultContactMaterial.restitution = .08;
+  const solid = (shape, pos, quat) => {
+    const b = new Body({ mass: 0, shape, collisionFilterGroup: FIXED, collisionFilterMask: OBJ | TAKEN });
+    b.position.set(...pos); if (quat) b.quaternion.copy(quat); world.addBody(b);
+  };
+  const face = v => { const q = new Quaternion(); q.setFromVectors(new Vec3(0, 0, 1), new Vec3(...v)); return q; };
+  solid(new Plane(), [0, 0, 0], face([0, 1, 0]));
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 + .1, d = dir(a); solid(new Plane(), [d[0] * 1.52, 0, d[2] * 1.52], face([-d[0], 0, -d[2]])); }
+  solid(new Cylinder(.2, .32, .9, 16), [0, .45, 0]);
+
+  const things = [                               // w = half width, h = height
+    { pts: M.cubeA, w: .13, h: .26, at: [-.75, .95], mass: 1.2 },
+    { pts: M.cubeB, w: .1, h: .2, at: [.95, -.75], mass: .8 },
+    { pts: M.can, w: .1, h: .3, at: [.35, 1.15], mass: .7, round: true }
+  ];
+  for (const o of things) {
+    const shape = o.round ? new Cylinder(o.w, o.w, o.h, 20) : new Box(new Vec3(o.w, o.h / 2, o.w));
+    const b = o.body = new Body({ mass: o.mass, shape, collisionFilterGroup: OBJ, collisionFilterMask: -1,
+      linearDamping: .08, angularDamping: .45, sleepSpeedLimit: .15, sleepTimeLimit: .4 });
+    b.position.set(o.at[0], o.h / 2, o.at[1]); b.quaternion.setFromAxisAngle(new Vec3(0, 1, 0), o.round ? 0 : PI2); world.addBody(b);
+  }
+  const grip = new Body({ mass: 5, collisionFilterGroup: GRIP, collisionFilterMask: OBJ, fixedRotation: true, linearDamping: 0, allowSleep: false });
+  grip.addShape(new Box(new Vec3(.0225, .11, .045)), new Vec3(-REST, .11, 0));
+  grip.addShape(new Box(new Vec3(.0225, .11, .045)), new Vec3(REST, .11, 0));
+  grip.addShape(new Box(new Vec3(.235, .05, .065)), new Vec3(0, .26, 0));
+  grip.addShape(new Box(new Vec3(.075, .1, .075)), new Vec3(0, .4, 0));
+  grip.position.set(rad * Math.cos(th), hy, rad * Math.sin(th)); world.addBody(grip);
+  const fore = new Body({ mass: 0, type: Body.KINEMATIC, shape: new Box(new Vec3(.09, L2 / 2, .09)), collisionFilterGroup: GRIP, collisionFilterMask: OBJ });
+  fore.position.set(0, 3, 0); world.addBody(fore);
+
+  // Read each object's pose: x, z = centre, y = lowest point, H = height as it lies, flat = standing on a face.
+  const sync = () => {
+    for (const o of things) {
+      const b = o.body;
+      if (!(b.position.y > -.5 && Math.hypot(b.position.x, b.position.z) < 2)) {   // lost: drop it back in
+        b.position.set(o.at[0], .9, o.at[1]); b.velocity.setZero(); b.angularVelocity.setZero(); b.quaternion.set(0, 0, 0, 1); b.wakeUp();
+      }
+      const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => { const r = b.quaternion.vmult(new Vec3(...v)); return [r.x, r.y, r.z]; });
+      const ext = [0, 1, 2].map(i => o.round ? o.h / 2 * Math.abs(ax[1][i]) + o.w * Math.sqrt(Math.max(0, 1 - ax[1][i] ** 2))
+        : o.w * (Math.abs(ax[0][i]) + Math.abs(ax[2][i])) + o.h / 2 * Math.abs(ax[1][i]));
+      o.ax = ax; o.ext = ext; o.x = b.position.x; o.z = b.position.z; o.H = 2 * ext[1]; o.y = b.position.y - ext[1];
+      const side = o.round ? ax[1] : ax.reduce((m, v) => Math.abs(v[1]) < Math.abs(m[1]) ? v : m);
+      const up = Math.max(...(o.round ? [ax[1]] : ax).map(v => Math.abs(v[1])));
+      o.flat = up > .96; o.lying = o.round && up < .7;
+      o.yaw = Math.atan2(side[2], side[0]); o.turn = !o.round ? PI2 : o.lying ? Math.PI : 0;
+      o.calm = b.velocity.length() < .25 && b.angularVelocity.length() < 1;
+    }
+  };
+  sync();
 
   const size = () => {
     const d = Math.min(devicePixelRatio || 1, 2);
@@ -83,9 +136,9 @@
   };
   const view = p => {
     const c = Math.cos(psi), s = Math.sin(psi), x = p[0] * c - p[2] * s, z0 = p[0] * s + p[2] * c;
-    const y = p[1] * Math.cos(PITCH) - z0 * Math.sin(PITCH), z = p[1] * Math.sin(PITCH) + z0 * Math.cos(PITCH);
-    return [x, y, z];
+    return [x, p[1] * CP - z0 * SP, p[1] * SP + z0 * CP];
   };
+  const screen = p => { const q = view(p), k = FAR / (FAR - q[2]); return [cx + q[0] * U * k, cy - q[1] * U * k]; };
   const LIGHT = [-.45, .8, .4];
   const prep = (pts, O, v, n, mid = .2, fill = FIELD) => {   // part's y axis -> v, z axis -> n
     const w = cross(v, n), out = [];
@@ -101,29 +154,28 @@
   };
   const solve = () => {                          // gripper pose -> every joint
     const u = dir(th), n = [-u[2], 0, u[0]], wy = hy + TOOL - SH, f = Math.atan2(wy, rad);
-    const d = Math.min(Math.max(Math.hypot(rad, wy), .5), L1 + L2 - .03);
-    const a1 = f + Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+    const d = clamp(Math.hypot(rad, wy), .5, L1 + L2 - .03);
+    const a1 = f + Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
     const S = [0, SH, 0], v1 = add([0, Math.sin(a1), 0], u, Math.cos(a1)), E = add(S, v1, L1);
     const Wr = add(add(S, u, d * Math.cos(f)), [0, 1, 0], d * Math.sin(f)), v2 = [0, 1, 2].map(i => (Wr[i] - E[i]) / L2);
-    return { u, n, S, v1, E, Wr, v2, tip: add(Wr, [0, -1, 0], TOOL) };
+    return { u, n, S, v1, E, Wr, v2 };
   };
   const dots = (x, y, z, r) => {                 // a dotted ring that marks where an object will land
     for (let k = 0; k < 28; k++) {
-      const q = view([x + r * Math.cos(k * .2244), y, z + r * Math.sin(k * .2244)]), s = FAR / (FAR - q[2]);
-      g.fillRect(cx + q[0] * U * s - 1.5, cy - q[1] * U * s - 1.5, 3, 3);
+      const q = screen([x + r * Math.cos(k * .2244), y, z + r * Math.sin(k * .2244)]);
+      g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3);
     }
   };
   const draw = () => {
     g.clearRect(0, 0, W, H);
     g.fillStyle = INK; g.globalAlpha = .5;
-    for (const p of floor) { const q = view(p), k = FAR / (FAR - q[2]); g.fillRect(cx + q[0] * U * k, cy - q[1] * U * k, 1.6, 1.6); }
+    for (const p of floor) { const q = screen(p); g.fillRect(q[0], q[1], 1.6, 1.6); }
     g.globalAlpha = 1;
 
     const a = solve(), up = [0, 1, 0], down = [0, -1, 0], Z = [0, 0, 1], n = dir(phi), w = cross(down, n);
-    if (held) { held.x = a.tip[0]; held.y = a.tip[1] - gripH(held); held.z = a.tip[2]; held.yaw = phi + twist; }
     if (mark) dots(mark.x, mark.y, mark.z, .2);
     const parts = [
-      ...things.map(o => prep(o.pts, [o.x, o.y, o.z], up, dir(o.yaw), o.h / 2, o === hot || o === held ? '#fff' : FIELD)),
+      ...things.map(o => prep(o.pts, add([o.x, o.body.position.y, o.z], o.ax[1], -o.h / 2), o.ax[1], o.ax[2], o.h / 2, o === hot || o === held ? '#fff' : FIELD)),
       prep(M.base, [0, 0, 0], up, Z), prep(M.j1, add(a.S, a.n, -.21), a.n, a.u), prep(M.l1, a.S, a.v1, a.n, .5),
       prep(M.j2, add(a.E, a.n, -.17), a.n, a.v1), prep(M.l2, a.E, a.v2, a.n, .5), prep(M.j3, add(a.Wr, a.n, -.14), a.n, a.v2),
       prep(M.tool, a.Wr, down, n), prep(M.finger, add(a.Wr, w, -gap), down, n, .35), prep(M.finger, add(a.Wr, w, gap), down, n, .35)
@@ -136,24 +188,23 @@
   };
 
   // ---- Grabbing ----
-  const OPEN = .2, REST = .17, PI2 = Math.PI / 2;
-  let job = null, queued = null, user = null, drag = null;   // a job = { o: object, to: {x, z} or null, auto }
-  let step = '', held = null, twist = 0, hot = null, mark = null, wait = 1.2, since = 0, lastThing = null;
-  const gripH = o => Math.max(.04, o.h - .19);   // fingertip height above an object's underside
-  const top = o => o.y + o.h;
-  const near = (o, x, z, r) => Math.hypot(o.x - x, o.z - z) < r;
-  const topmost = o => { for (;;) { const b = things.find(b => b !== o && b !== held && b.y > o.y + .05 && near(b, o.x, o.z, .06)); if (!b) return o; o = b; } };
-  const clear = o => Math.max(.2, ...things.filter(b => b !== o && b !== held).map(top)) + .1;
-  const square = (yaw, to) => yaw + Math.round(wrap(to - yaw) / PI2) * PI2;   // same cube face, nearest turn
+  // A job is { o: object, to: {x, z} or null, auto } or, for a knock, { o, hit: +1 or -1, auto }.
+  let job = null, queued = null, user = null, drag = null, step = '', since = 0;
+  let held = null, heldAt = 0, rel = null, relTo = null, off0 = null, hot = null, mark = null, trail = null, wait = 1.2, lastThing = null, knocked = true;
+  const top = o => o.y + o.H, near = (o, x, z, r) => Math.hypot(o.x - x, o.z - z) < r;
+  const gripH = H => Math.max(.04, H - .19);     // fingertip height above the underside of something H tall
+  const on_ = o => things.find(b => b !== o && b !== held && b.y > o.y + .6 * o.H - .05 && near(b, o.x, o.z, .16));
+  const topmost = o => { for (let k = 0; k < 4; k++) { const b = on_(o); if (!b) break; o = b; } return o; };
+  const high = (...skip) => Math.max(0, ...things.filter(b => b !== held && !skip.includes(b)).map(top));
+  const reachable = o => { const r = Math.hypot(o.x, o.z); return r > .42 && r < 1.62; };
 
   const hit = (p, skip, pad = 10) => {
     let best = null, bz = -9;
     for (const o of things) {
       if (o === skip) continue;
       const xs = [], ys = [];
-      for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [0, o.h]) {
-        const q = view([o.x + a * o.w, o.y + c, o.z + b * o.w]), k = FAR / (FAR - q[2]);
-        xs.push(cx + q[0] * U * k); ys.push(cy - q[1] * U * k);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [0, o.H]) {
+        const q = screen([o.x + a * o.ext[0] * .9, o.y + c, o.z + b * o.ext[2] * .9]); xs.push(q[0]); ys.push(q[1]);
       }
       const z = view([o.x, o.y, o.z])[2];
       if (p[0] > Math.min(...xs) - pad && p[0] < Math.max(...xs) + pad && p[1] > Math.min(...ys) - pad && p[1] < Math.max(...ys) + pad && z > bz) { best = o; bz = z; }
@@ -162,116 +213,228 @@
   };
   // Where an object dropped at x, z comes to rest: on top of what is there, or beside it.
   const landing = (x, z, o) => {
-    let on = null;
-    for (const b of things) if (b !== o && near(b, x, z, .2) && top(b) < .6 && (!on || top(b) > top(on))) on = b;
-    if (on) return { x: on.x, z: on.z, y: top(on), on };
+    let under = null;
+    for (const b of things) if (b !== o && b.flat && near(b, x, z, .2) && top(b) < .6 && (!under || top(b) > top(under))) under = b;
+    if (under) return { x: under.x, z: under.z, y: top(under), under };
     for (let k = 0; k < 3; k++) for (const b of things) if (b !== o && near(b, x, z, .42)) {
       const d = Math.hypot(x - b.x, z - b.z) || .01; x = b.x + (x - b.x) / d * .42; z = b.z + (z - b.z) / d * .42;
     }
-    return { x, z, y: 0, on: null };
+    return { x, z, y: 0, under: null };
   };
   // The floor spot under a screen point, kept within reach; lift = how far the point is above the floor.
   const spot = (p, o) => {
     const over = hit(p, o, 4);
-    if (over) return { x: over.x, z: over.z, lift: 0 };
-    const X = (p[0] - cx) / U, Y = (cy - p[1]) / U, cp = Math.cos(PITCH), sp = Math.sin(PITCH), c = Math.cos(psi), s = Math.sin(psi);
-    const edge = z => -z * sp * FAR / (FAR - z * cp), ax = Math.abs(X);
+    if (over && over.flat) return { x: over.x, z: over.z, lift: 0 };
+    const X = (p[0] - cx) / U, Y = (cy - p[1]) / U, c = Math.cos(psi), s = Math.sin(psi);
+    const edge = z => -z * SP * FAR / (FAR - z * CP), ax = Math.abs(X);
     const back = ax < .7 ? Math.sqrt(.49 - ax * ax) : -Math.min(.4, (ax - .7) * 1.5);   // stay in front of the base
-    const y = Math.max(edge(1.3), Math.min(edge(back), Y));
-    let z = y * FAR / (y * cp - FAR * sp), x = Math.max(-1.25, Math.min(1.25, X * (FAR - z * cp) / FAR));
-    const r = Math.hypot(x, z) || .01, m = Math.max(.6, Math.min(1.45, r)) / r; x *= m; z *= m;
-    return { x: x * c + z * s, z: -x * s + z * c, lift: Math.max(0, Math.min(.9, Y - y)) };
+    const y = clamp(Y, edge(1.3), edge(back));
+    let z = y * FAR / (y * CP - FAR * SP), x = clamp(X * (FAR - z * CP) / FAR, -1.25, 1.25);
+    const r = Math.hypot(x, z) || .01, m = clamp(r, .6, 1.36) / r; x *= m; z *= m;
+    return { x: x * c + z * s, z: -x * s + z * c, lift: clamp(Y - y, 0, .9) };
   };
-  const begin = j => { j.o = topmost(j.o); job = j; step = 'reach'; since = 0; };
+  // The gripper angle that lines up with an object and leaves room for both fingers.
+  const align = (o, to) => {
+    let best = to, cost = 1e9;
+    const base = o.turn ? o.yaw + Math.round(wrap(to - o.yaw) / o.turn) * o.turn : to;
+    for (const k of o.turn === PI2 ? [0, 1, -1] : o.turn ? [0] : [0, .6, -.6, 1.2, -1.2]) {
+      const a = base + k * (o.turn || 1), w = [-Math.sin(a), Math.cos(a)];
+      let c = Math.abs(wrap(a - to));
+      for (const s of [-1, 1]) if (things.some(b => b !== o && top(b) > o.y + .06 && near(b, o.x + s * OPEN * w[0], o.z + s * OPEN * w[1], b.w + .09))) c += 4;
+      if (c < cost) { cost = c; best = a; }
+    }
+    return best;
+  };
+
+  const go = s => { step = s; since = 0; };
+  const loose = () => { if (job && job.o) { job.o.body.collisionFilterGroup = OBJ; job.o.body.wakeUp(); } held = null; };
+  const end = () => { loose(); if (user === job) user = null; job = null; wait = 1.3; go(''); };
+  const begin = j => { if (!j.hit) j.o = topmost(j.o); job = j; go(j.hit ? 'windup' : 'reach'); };
   const order = o => {                           // a visitor's request
     const j = user = { o, to: null, auto: false };
-    if (job && job.auto && !held) job = null;
+    if (job && job.auto && !held) end();
     if (job) queued = j; else begin(j);
     const h = document.getElementById('hint'); if (h) h.classList.add('used');
     return j;
   };
+  const any = list => list[Math.floor(Math.random() * list.length)];
   const tidy = () => {                           // a job the arm gives itself
-    const free = things.filter(o => topmost(o) === o && o !== lastThing), o = free[Math.floor(Math.random() * free.length)];
-    const under = things.filter(b => b !== o && topmost(b) === b && top(b) < .5 && !(near(b, o.x, o.z, .06)));
+    if (!things.every(o => o.calm)) return;
+    const tops = things.filter(o => topmost(o) === o && reachable(o)), tall = tops.filter(o => o.y > .15);
+    if (tall.length && !knocked && (tall[0].y > .4 || Math.random() < .4)) { knocked = true; begin({ o: any(tall), hit: Math.random() < .5 ? 1 : -1, auto: true }); return; }
+    const jam = things.find(b => b.stuck);
+    if (jam) { jam.stuck = false; begin({ o: jam, hit: Math.random() < .5 ? 1 : -1, auto: true }); return; }
+    const o = any(tops.filter(b => b.lying || !b.flat)) || any(tops.filter(b => b !== lastThing));
+    if (!o) return;
+    const under = tops.filter(b => b !== o && b.flat && top(b) < .5);
     let to = null;
-    if (under.length && Math.random() < .55) to = under[Math.floor(Math.random() * under.length)];
+    if (under.length && Math.random() < .65) to = any(under);
     else for (let k = 0; k < 40 && !to; k++) {
       const a = Math.random() * 6.283, r = .8 + Math.random() * .5, x = r * Math.cos(a), z = r * Math.sin(a), q = view([x, 0, z]);
       if (q[2] > (Math.abs(q[0]) < .75 ? .5 : -.3) && Math.abs(q[0]) < 1.2 && things.every(b => !near(b, x, z, .5))) to = { x, z };
     }
-    lastThing = o;
+    lastThing = o; knocked = false;
     if (to) begin({ o, to: { x: to.x, z: to.z }, auto: true });
   };
-  const above = (x, z, y) => { goal = [x, y, z]; };
-  const off = () => Math.hypot(rad * Math.cos(th) - goal[0], rad * Math.sin(th) - goal[2]);
-  const go = s => { step = s; since = 0; };
+
+  const off = () => Math.hypot(grip.position.x - goal[0], grip.position.z - goal[2]);
+  // Head for a point, rising first if something stands between here and there.
+  const steer = (x, y, z, skip) => {
+    const turn = wrap(Math.atan2(z, x) - th), hang = held ? gripH(held.h) : 0, far = Math.hypot(grip.position.x - x, grip.position.z - z) > .2;
+    let need = 0;
+    if (far) for (const b of things) {
+      if (b === held || b === skip) continue;
+      const d = wrap(Math.atan2(b.z, b.x) - th) * Math.sign(turn || 1);
+      if (d > -.35 && d < Math.abs(turn) + .35) need = Math.max(need, top(b) + .07 + hang);
+    }
+    if (far && hy < need - .04) goal = [grip.position.x, need + .03, grip.position.z];
+    else goal = [x, Math.max(y, need), z];
+    return !far;
+  };
 
   // Runs every frame: sets the goal pose and opening, and moves the job along.
   const work = dt => {
     since += dt; mark = null;
-    let wantGap = REST, wantPhi = th;
+    let wantGap = REST, wantPhi = th, fast = false, follow = false;
     const idle = !drag && t - lastInput > 4;
     if (!job) {
       if (queued) { const q = queued; queued = null; begin(q); }
-      else if (idle && (wait -= dt) < 0) { wait = 1.4; tidy(); }
+      else if (idle && (wait -= dt) < 0) { wait = .8; tidy(); }
     }
+    if (job && job.auto && !held && !idle && step !== 'release' && step !== 'up') end();   // the visitor is back
     if (!job) {
-      aim();
-      if (hot) { above(hot.x, hot.z, top(hot) + .08); wantGap = OPEN; if (!hot.round) wantPhi = square(hot.yaw, th); }
+      if (hot) { steer(hot.x, top(hot) + .08, hot.z); wantGap = OPEN; wantPhi = align(hot, th); } else { aim(dt); follow = true; }
+    } else if (job.hit) {                        // knock a stack over, just because
+      const o = job.o, a = Math.atan2(o.z, o.x), r = Math.hypot(o.x, o.z), s = job.hit, y = Math.max(.05, o.y + o.H * .5 - .06);
+      wantGap = FIST;
+      if (step === 'windup') {
+        job.from = a - s * .6; job.y = y; job.r = r;
+        if (steer(r * Math.cos(job.from), y, r * Math.sin(job.from)) && off() < .05 && Math.abs(hy - y) < .05 || since > 3) { job.past = a + s * .5; go('swing'); }
+      } else {
+        goal = [job.r * Math.cos(job.past), job.y, job.r * Math.sin(job.past)]; fast = true;
+        if (off() < .08 || since > 1) end();
+      }
+      if (since > 5) end();
     } else {
       const o = job.o;
       if (step === 'reach' || step === 'grasp' || step === 'close') {
-        wantGap = step === 'close' ? o.w + .024 : OPEN; if (!o.round) wantPhi = square(o.yaw, Math.atan2(o.z, o.x));
-        above(o.x, o.z, step === 'reach' ? Math.max(top(o) + .06, clear(o)) : o.y + gripH(o));
-        if (step === 'reach' && off() < .035) go('grasp');
-        else if (step === 'grasp' && off() < .02 && hy - goal[1] < .02) go('close');
-        else if (step === 'close' && gap < o.w + .032) { held = o; twist = o.yaw - phi; go('carry'); }
+        wantPhi = align(o, Math.atan2(o.z, o.x)); wantGap = step === 'close' ? o.w + .024 : OPEN;
+        if (step === 'reach') {
+          const there = steer(o.x, top(o) + .07, o.z, o);
+          if (there && off() < .03 && Math.abs(wrap(wantPhi - phi)) < .08 && gap > OPEN - .02 && o.calm) { o.body.collisionFilterGroup = TAKEN; go('grasp'); }
+          else if (since > 6) end();
+        } else {
+          goal = [o.x, o.y + gripH(o.H), o.z];
+          if (step === 'grasp' && off() < .02 && hy - goal[1] < .02) go('close');
+          else if (step === 'close' && gap < o.w + .032) grab(o);
+          else if (since > 1.6) { o.stuck = job.auto; go('up'); }
+        }
       }
       if (held) {
-        wantGap = o.w + .024;
-        const p = job.to || (pointer ? spot(pointer, o) : landing(o.x, o.z, o)), l = landing(p.x, p.z, o);
-        if (job.to || pointer || step !== 'carry') {
-          mark = l; if (l.on && !l.on.round && !o.round) wantPhi = square(l.on.yaw - twist, th);
-          above(l.x, l.z, gripH(o) + (step === 'carry' ? Math.max(clear(o), l.y + .1) + (job.to ? 0 : p.lift || 0) : l.y));
-        } else above(goal[0], goal[2], gripH(o) + clear(o));
-        if (!job.to && idle) job.to = { x: o.x, z: o.z };
-        if (step === 'carry' && job.to && since > .3 && off() < .03) go('lower');
-        else if (step === 'lower' && off() < .02 && hy - goal[1] < .012) {
-          held = null; o.x = l.x; o.y = l.y; o.z = l.z; if (l.on && !o.round && !l.on.round) o.yaw = square(l.on.yaw, o.yaw); go('release');
+        wantGap = o.w + .024; wantPhi = step === 'carry' ? th : phi;
+        const p = job.to || (pointer ? spot(pointer, o) : landing(o.x, o.z, o)), l = step === 'carry' ? landing(p.x, p.z, o) : job.at;
+        mark = l; if (l.under && l.under.turn && !o.round) wantPhi = phi + wrap((l.under.yaw - o.yaw) * 4) / 4;
+        if (step === 'carry') {
+          const y = gripH(o.h) + l.y + .1 + (job.to ? 0 : p.lift || 0);
+          if (!job.to && !pointer) goal = [grip.position.x, Math.max(y, .4), grip.position.z];
+          else if (since < .25) goal = [grip.position.x, hy + .3, grip.position.z];
+          else steer(l.x, Math.max(y, job.to ? 0 : gripH(o.h) + .25), l.z);
+          if (!job.to && idle) job.to = { x: o.x, z: o.z };
+          if (job.to && since > .6 && (Math.hypot(grip.position.x - l.x, grip.position.z - l.z) < .025 || since > 8)) { job.at = l; go('lower'); }
+        } else if (step === 'lower') {
+          goal = [l.x, l.y + gripH(o.h) + .004, l.z];
+          if (hy - goal[1] < .016 || since > 1.8) { held = null; job.at = null; o.body.velocity.setZero(); o.body.angularVelocity.setZero(); go('release'); }
         }
       }
       if (step === 'release' || step === 'up') {
-        mark = null; wantGap = OPEN; wantPhi = phi; above(o.x, o.z, step === 'up' ? top(o) + .14 : o.y + gripH(o));
-        if (step === 'release' && gap > OPEN - .015) go('up');
-        else if (step === 'up' && hy > goal[1] - .03) { if (user === job) user = null; job = null; wait = 1.4; step = ''; }
+        wantGap = OPEN; wantPhi = phi;
+        goal = step === 'up' ? [grip.position.x, top(o) + .14, grip.position.z] : [grip.position.x, hy, grip.position.z];
+        if (step === 'release' && (gap > OPEN - .015 || since > 1)) go('up');
+        else if (step === 'up' && (hy > goal[1] - .04 || since > 1.5)) end();
       }
     }
-    const e = 1 - Math.exp(-dt * 5.5), lim = (v, m) => Math.max(-m * dt, Math.min(m * dt, v));
-    const gr = Math.max(.45, Math.hypot(goal[0], goal[2]));
-    th += lim(wrap(Math.atan2(goal[2], goal[0]) - th) * e, 3.2); rad += lim((gr - rad) * e, 2.6); hy += lim((goal[1] - hy) * e, 2.6);
-    phi += lim(wrap(wantPhi - phi) * e * 1.2, 4); gap += lim((wantGap - gap) * e * 2, .9);
+    if (!follow || !pointer) trail = null;
+    move(dt, wantGap, wantPhi, fast ? 1 : 1 - Math.exp(-dt * (follow && pointer ? 14 : 5.5)), fast || follow ? 3.8 : 3.2);
   };
 
-  const aim = () => {
-    let X, Y;
-    if (pointer) { X = (pointer[0] - cx) / U; Y = (cy - pointer[1]) / U; }
-    else { X = -1.0 + .5 * Math.sin(t * .7); Y = .75 + .4 * Math.sin(t * 1.1); }
-    const z = .55, c = Math.cos(psi), s = Math.sin(psi);
-    X = Math.max(-1.9, Math.min(1.9, X)); if (Math.abs(X) < .3) X = X < 0 ? -.3 : .3;
-    goal = [X * c + z * s, Math.max(.06, Math.min(1.75, Y)), -X * s + z * c];
+  // Take hold: remember how the object sits in the gripper, and turn it upright as it is carried.
+  const grab = o => {
+    held = o; heldAt = t; o.body.wakeUp();
+    const turn = new Quaternion(); turn.setFromAxisAngle(new Vec3(0, 1, 0), PI2 - phi);
+    rel = turn.inverse().mult(o.body.quaternion); off0 = o.body.position.vsub(grip.position);
+    const ax = (o.round ? [1] : [0, 1, 2]).map(i => rel.vmult(new Vec3(+(i === 0), +(i === 1), +(i === 2)))).reduce((m, v) => Math.abs(v.y) > Math.abs(m.y) ? v : m);
+    const fix = new Quaternion(); fix.setFromVectors(ax, new Vec3(0, ax.y < -.01 ? -1 : 1, 0)); relTo = fix.mult(rel);
+    go('carry');
+  };
+
+  const move = (dt, wantGap, wantPhi, e, swing) => {
+    if (!dt) return;
+    const lim = (v, m) => clamp(v, -m * dt, m * dt);
+    const ty = clamp(goal[1], .03, 1.75), far = Math.sqrt(1.94 ** 2 - (ty + TOOL - SH) ** 2), gr = clamp(Math.hypot(goal[0], goal[2]), .45, far);
+    const a = th + lim(wrap(Math.atan2(goal[2], goal[0]) - th) * e, swing), r = rad + lim((gr - rad) * e, 2.8), y = Math.max(.03, hy + lim((ty - hy) * e, 2.6));
+    const dphi = lim(wrap(wantPhi - phi) * Math.min(1, e * 1.5), 5), gap1 = gap + lim((wantGap - gap) * Math.min(1, e * 2), .9);
+    const v = new Vec3(r * Math.cos(a) - grip.position.x, y - grip.position.y, r * Math.sin(a) - grip.position.z).scale(1 / dt);
+    gap = gap1; grip.shapeOffsets[0].x = -gap; grip.shapeOffsets[1].x = gap;
+    const arm = solve(), mid = [0, 1, 2].map(i => (arm.E[i] + arm.Wr[i]) / 2);
+    if (fore.ready) fore.velocity.set(...mid.map((m, i) => clamp((m - fore.at[i]) / dt, -4, 4)));
+    fore.position.set(...mid); fore.quaternion.setFromVectors(new Vec3(0, 1, 0), new Vec3(...arm.v2)); fore.at = mid; fore.ready = true;
+
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, turn = new Quaternion(), want = new Vec3();
+    for (let k = 0; k < n; k++) {
+      phi += dphi / n;
+      turn.setFromAxisAngle(new Vec3(0, 1, 0), PI2 - phi);
+      grip.quaternion.copy(turn); grip.velocity.copy(v); grip.angularVelocity.set(0, 0, 0); grip.force.set(0, 11 * grip.mass, 0); grip.aabbNeedsUpdate = true;
+      if (held) {                                // the carried object follows the gripper, but still hits things
+        const f = clamp((t - heldAt - .15) / .4, 0, 1), b = held.body, c = held.h / 2 - gripH(held.h);
+        want.set(off0.x * (1 - f), off0.y + (c - off0.y) * f, off0.z * (1 - f)).vadd(grip.position, want);
+        const q = turn.mult(f < 1 ? rel.slerp(relTo, f) : relTo), d = q.mult(b.quaternion.inverse()), s = d.w < 0 ? -50 : 50;
+        const pull = want.vsub(b.position);
+        if (pull.length() > .3) { end(); } else { pull.scale(Math.min(40, .6 / h), b.velocity); b.velocity.vadd(v, b.velocity); b.angularVelocity.set(d.x * s, d.y * s, d.z * s); }
+      }
+      world.step(h);
+    }
+    const p = grip.position;
+    th = Math.atan2(p.z, p.x); rad = Math.hypot(p.x, p.z); hy = p.y;
+    sync();
+  };
+
+  // With nothing to carry, the gripper follows the cursor at the depth of the nearest object, so a swipe hits it.
+  const aim = dt => {
+    const c = Math.cos(psi), s = Math.sin(psi);
+    let X, Y, z = 0, sum = 0;
+    if (pointer) {
+      if (!trail) trail = screen([grip.position.x, hy, grip.position.z]);
+      const dx = pointer[0] - trail[0], dy = pointer[1] - trail[1], m = Math.min(1 - Math.exp(-dt * 9), 5 * U * dt / (Math.hypot(dx, dy) || 1));
+      trail = [trail[0] + dx * m, trail[1] + dy * m];
+      X = clamp((trail[0] - cx) / U, -1.9, 1.9); Y = (cy - trail[1]) / U;
+      for (const b of things) {
+        const q = screen([b.x, b.y + b.H / 2, b.z]), k = 1 / (((trail[0] - q[0]) / U) ** 2 + .3 * ((trail[1] - q[1]) / U) ** 2 + .01) ** 2;
+        z += k * (b.x * s + b.z * c); sum += k;
+      }
+      z = clamp(z / sum, -.4, 1.3); if (Math.abs(X) < .7) z = Math.max(z, Math.sqrt(.49 - X * X));
+    } else { X = -1.0 + .5 * Math.sin(t * .7); Y = .75 + .4 * Math.sin(t * 1.1); z = .55; }
+    let h = (Y * (FAR - z * CP) + FAR * z * SP) / (FAR * CP + Y * SP);
+    const x = X * (FAR - h * SP - z * CP) / FAR;
+    h = clamp(h, pointer ? .1 : high() + .15, 1.75);
+    goal = [x * c + z * s, h, -x * s + z * c];
   };
   const frame = now => {
     if (!on) return;
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; t += dt;
-    psi = .5 + .12 * Math.sin(t * .25);
+    psi = .5 + .12 * Math.sin(t * .25); quick *= Math.exp(-dt * 7);
     const over = pointer && !held && hit(pointer, null); hot = over ? topmost(over) : null;
     cv.parentElement.style.cursor = held && !job.auto || drag ? 'grabbing' : hot ? 'grab' : '';
+    if (quick > 1.2) hot = null;                 // a swipe is meant to hit, not to pick up
     work(dt); draw(); requestAnimationFrame(frame);
   };
   const at = ev => { const b = cv.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
-  const track = ev => { pointer = at(ev); lastInput = t; };
+  const track = ev => {
+    const p = at(ev), ms = ev.timeStamp - (track.ms || 0);
+    if (pointer && ms > 0 && ms < 200) quick += (Math.min(12, Math.hypot(p[0] - pointer[0], p[1] - pointer[1]) / U / ms * 1000) - quick) * Math.min(1, ms / 60);
+    track.ms = ev.timeStamp; pointer = p; lastInput = t;
+  };
   const ro = new ResizeObserver(() => {
-    size(); if (still) { aim(); th = phi = Math.atan2(goal[2], goal[0]); rad = Math.hypot(goal[0], goal[2]); hy = goal[1]; } draw();
+    size(); if (still) { aim(0); th = phi = Math.atan2(goal[2], goal[0]); rad = Math.hypot(goal[0], goal[2]); hy = goal[1]; } draw();
   }); ro.observe(cv);
   if (!still) {
     const hero = cv.parentElement, hint = document.getElementById('hint');
