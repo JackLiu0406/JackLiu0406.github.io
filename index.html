@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dingsheng (Jack) Liu</title>
-<meta name="description" content="Dingsheng (Jack) Liu works on robot learning: 3D-aware vision-language-action policies, world action models and self-improving agents. Robotics Engineering at the University of Toronto.">
+<meta name="description" content="Dingsheng (Jack) Liu works on robot learning: 3D-aware vision-language-action models (VLAs), world action models (WAMs) and self-improving agents. Robotics Engineering at the University of Toronto.">
 <link rel="canonical" href="https://jackliu0406.github.io/">
 <meta property="og:title" content="Dingsheng (Jack) Liu">
 <meta property="og:description" content="Robot learning research and engineering. Robotics Engineering at the University of Toronto.">
@@ -123,7 +123,7 @@
     </div>
     <div class="text">
       <h3>Spatial Grafting: 3D understanding for robot policies</h3>
-      <p>A plug-in module that adds 3D scene understanding to flow-matching action policies, from VLAs (π<sub>0.5</sub>, X-VLA) to world action models (LingBot-VA, Fast-WAM). I am first author.</p>
+      <p>A plug-in module that adds 3D scene understanding to flow-matching action policies, from VLAs (π<sub>0.5</sub>, X-VLA) to WAMs (LingBot-VA, Fast-WAM). As first author, I built the method and ran every experiment in the paper.</p>
       <p>One design improved all four models, evaluated across four simulation benchmarks and three real robots. It beat the 2025 BEHAVIOR-1K winner on five of six tasks and is core to our first-place 2026 system.</p>
       <p class="links"><a href="https://arxiv.org/abs/2609.35249">Paper on arXiv</a></p>
     </div>
@@ -141,10 +141,12 @@
       <div class="story">
         <h4>Motivation</h4>
         <p>Robot policies built on large pretrained models usually pick the right object and the right sequence of motions, then miss the grasp. They learned from flat images, so they do not know how far away a surface is from the gripper. Newer 3D models can recover that shape from photos, but not where it lies relative to the robot. Most earlier fixes were built for one type of policy, or relied on extra sensors.</p>
-        <h4>What I did</h4>
-        <p>As first author, I developed a small add-on that connects the two. It takes features from a pretrained 3D model (Depth Anything 3) and attaches each one to its real position in the workspace and its distance from each gripper. Cross-attention then feeds these features into the last layers of the action expert, the part of the policy that chooses motions. The rest of the policy stays untouched, and the add-on is only about 4 to 5% of its size. The same design works on two VLAs and two world action models. I also prepared the training data, including <a href="https://huggingface.co/datasets/JackLiu0406/RoboTwin2.0-Depth">27,500 RoboTwin 2.0 demonstrations</a> with depth and camera positions.</p>
+        <h4>What I built</h4>
+        <p>As first author, I developed an add-on that gives an existing policy 3D understanding. It takes features from a frozen 3D model (Depth Anything 3) and ties each one to its real position in the workspace and its distance from each gripper. Cross-attention then feeds these features into the last layers of the action expert, the part of the policy that chooses motions. How the policy reads images and instructions stays the same, so it keeps what it already learned. The add-on is only about 4 to 5% of the policy’s size, and one design works on two VLAs (π<sub>0.5</sub>, X-VLA) and two WAMs (LingBot-VA, Fast-WAM).</p>
+        <h4>Experiments I ran</h4>
+        <p>I ran every experiment in the paper. I prepared the training data, including <a href="https://huggingface.co/datasets/JackLiu0406/RoboTwin2.0-Depth">27,500 RoboTwin 2.0 demonstrations</a> with depth and camera positions, and trained all the grafted models. I tested them on four simulation benchmarks: RoboTwin 2.0 (50 two-armed tasks), RoboPRO (80 tasks in clean and cluttered scenes), LIBERO and BEHAVIOR-1K. RoboTwin 2.0 and RoboPRO alone took over 20,000 test runs. I then ran 120 trials on three real robots: a UR5e arm, a pair of Piper arms and an R1Pro humanoid. Seven more experiments tested why it works, such as swapping in another 3D model or giving the policy 3D features from the wrong scene.</p>
         <h4>Result</h4>
-        <p>On three real robots (a UR5e arm, a pair of Piper arms and an R1Pro humanoid), success rose on all six tasks, by 20 to 50 percentage points. The biggest gains came where the original policy misjudged depth: picking up a marker went from 3 to 8 successes out of 10. Spatial Grafting also became part of our winning BEHAVIOR-1K system.</p>
+        <p>On the real robots, success rose on all six tasks, by 20 to 50 percentage points. The biggest gains came where the original policy misjudged depth: picking up a marker went from 3 to 8 successes out of 10. In simulation, all four models improved on RoboTwin 2.0, and both VLAs improved on RoboPRO, even when collisions counted against them. The extra experiments showed that the 3D information itself makes the difference: features from the wrong scene cut success by 39 points. Spatial Grafting also became part of our winning BEHAVIOR-1K system.</p>
       </div>
     </details>
   </article>
@@ -230,7 +232,7 @@
       <p class="when">May 2026 – present</p>
       <div><h3>Noah’s Ark Lab</h3><p class="role">Embodied AI Research Co-op (PEY), Markham, ON</p></div>
       <ul>
-        <li>All four research projects above come from this role: training VLA policies and world action models, building agentic systems on top of them, and testing both in simulation and on real robots.</li>
+        <li>All four research projects above come from this role: training VLAs and WAMs, building agentic systems on top of them, and testing both in simulation and on real robots.</li>
       </ul>
     </article>
     <article>
@@ -331,7 +333,7 @@
     </div>
     <dl>
       <dt>Programming</dt><dd>Python, C, C++, Java, MATLAB, R, Verilog, RISC-V Assembly</dd>
-      <dt>Machine learning</dt><dd>PyTorch, JAX, Hugging Face, OpenCV, YOLO; VLAs (π<sub>0</sub>, π<sub>0.5</sub>, X-VLA), world action models (LingBot-VA, Fast-WAM), diffusion and flow-matching policies, imitation learning, LLMs and RAG</dd>
+      <dt>Machine learning</dt><dd>PyTorch, JAX, Hugging Face, OpenCV, YOLO; VLAs (π<sub>0</sub>, π<sub>0.5</sub>, X-VLA), WAMs (LingBot-VA, Fast-WAM), diffusion and flow-matching policies, imitation learning, LLMs and RAG</dd>
       <dt>Robotics</dt><dd>ROS 2, BEHAVIOR-1K (OmniGibson), RoboTwin (SAPIEN), PyBullet, HandoverSim, sim-to-real transfer, sensor fusion, VR teleoperation, Arduino</dd>
       <dt>Infrastructure</dt><dd>Linux, Slurm, Docker, CUDA, Git, multi-GPU training, GPU cluster administration</dd>
       <dt>Mechanical</dt><dd>CATIA, Fusion 360, nTopology, ANSYS, SLA 3D printing, mechanical testing</dd>
