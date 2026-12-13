@@ -4,6 +4,8 @@ Personal website: **https://jackliu0406.github.io**
 
 ## Papers
 
+- **[Spatial Grafting: Grounding 3D Features for Flow-Matching Robot Policies](https://arxiv.org/abs/2609.35249)**, arXiv preprint.
+- **[RoboPRO: A Perturbation-Resilient and Obstacle-Aware Benchmark for Robotic Manipulation](https://arxiv.org/abs/2611.26971)**, arXiv preprint.
 - **Learning to Anticipate Physical Failures via Agentic Adversarial Harness**, CoRL 2026 Late-Breaking Results. [Project page](https://a2h-robot.github.io)
 
 ## About this repo
